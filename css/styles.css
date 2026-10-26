@@ -709,8 +709,11 @@ h3 {
   color: var(--muted);
 }
 
-.journey-note .ai-note {
+.journey-note p + p {
   margin-top: 0.8rem;
+}
+
+.journey-note .ai-note {
   color: var(--forest-dark);
   font-family: "Trebuchet MS", Arial, sans-serif;
   font-weight: 700;
@@ -877,6 +880,34 @@ h3 {
 .contact-intro p {
   margin-top: 1rem;
   max-width: 440px;
+}
+
+.pickup-form-column {
+  min-width: 0;
+}
+
+.pickup-policy-note {
+  border-left: 4px solid var(--moss);
+  border-radius: var(--radius);
+  background: rgba(255, 253, 248, 0.78);
+  padding: 1rem 1.15rem;
+  color: var(--muted);
+}
+
+.pickup-policy-note p {
+  margin: 0;
+}
+
+.pickup-policy-note p + p {
+  margin-top: 0.65rem;
+}
+
+.pickup-policy-note strong {
+  color: var(--forest-dark);
+}
+
+.pickup-form-column .pickup-form {
+  margin-top: 1rem;
 }
 
 .pickup-form {

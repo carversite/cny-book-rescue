@@ -79,7 +79,7 @@
             "image": "https://cnybookrescue.com/CListImage.png",
             "telephone": "+1-315-366-8233",
             "email": "cnybookrescue@gmail.com",
-            "description": "CNY Book Rescue provides free at-home and porch pickup of unwanted books and accepted media throughout its established Central New York service area.",
+            "description": "CNY Book Rescue is an independently operated commercial business providing pickup of donated books and accepted media across Central New York and the Mohawk Valley. It does not purchase books or collections.",
             "contactPoint": {
               "@type": "ContactPoint",
               "telephone": "+1-315-366-8233",
@@ -106,6 +106,10 @@
               "estate book cleanout",
               "estate book pickup",
               "moving and downsizing book removal",
+              "responsible book disposal",
+              "book recycling",
+              "alternatives to throwing away books",
+              "donated books and media",
               "DVD pickup",
               "CD pickup",
               "video game pickup",
@@ -411,7 +415,7 @@
             "@id": "https://cnybookrescue.com/#service",
             "name": "Free Book and Accepted Media Pickup Across Central New York",
             "serviceType": "Free book pickup, book donation pickup, and removal of unwanted books and accepted media",
-            "description": "Free pickup of unwanted books and accepted media, including CDs, DVDs, cassettes and video games, from homes, porches, moves, downsizing projects, home libraries and estate cleanouts throughout the established Central New York service area.",
+            "description": "Standard pickup of donated books and accepted media is free within the normal Central New York and Mohawk Valley service area. Exceptionally large or out-of-area pickups may require an agreed cost-recovery fee.",
             "keywords": "free book pickup, book donation pickup, unwanted book removal, home library pickup, estate book pickup, moving and downsizing book pickup, books and media pickup, Syracuse New York book pickup, Oneida New York book pickup, Oneida New York book donation, Utica New York book pickup, Utica New York book donation, Rome New York book pickup, Mohawk Valley book pickup",
             "providerMobility": "dynamic",
             "provider": {
@@ -421,8 +425,7 @@
             "offers": {
               "@type": "Offer",
               "name": "Free book and media pickup",
-              "price": "0",
-              "priceCurrency": "USD",
+              "description": "Standard pickups within the normal service area are free; exceptional pickups may require a cost-recovery fee agreed upon before scheduling.",
               "url": "https://cnybookrescue.com/#contact"
             },
             "areaServed": [
@@ -673,7 +676,7 @@
     <main id="main">
       <section class="hero" id="home" aria-labelledby="hero-title">
         <div class="hero-content">
-          <p class="eyebrow">Free at-home book pickup in Central New York</p>
+          <p class="eyebrow">Free at-home book &amp; media pickup in Central New York and the Mohawk Valley</p>
           <h1 id="hero-title">Give Your Books a Second Chapter</h1>
           <p class="hero-copy">CNY Book Rescue helps Central New York residents clear out unwanted books with free, convenient pickup from your home, porch, garage, or doorstep.</p>
           <a class="button button-primary" href="#contact" data-analytics-event="request_pickup_click">Request a Book Pickup</a>
@@ -723,6 +726,8 @@
             <h2 id="who-title">Helping Central New York make room for more.</h2>
             <p>CNY Book Rescue helps Central New York residents clear out unwanted books with free pickup. Collections can range from a few boxes to larger collections and home libraries, whether you're making space, moving, downsizing, handling an estate, or clearing out a home.</p>
             <p>Books are our primary focus. We can also consider CDs, DVDs and Blu-rays, cassette tapes, VHS tapes, and video games as part of a pickup.</p>
+            <p>CNY Book Rescue works exclusively with donated books and media. We do not purchase books or collections or provide monetary compensation.</p>
+            <p>CNY Book Rescue is an independently operated commercial business, not a nonprofit or tax-exempt charitable organization.</p>
           </div>
           <article class="vision-panel" aria-labelledby="vision-title">
             <p class="eyebrow">Our Vision</p>
@@ -852,6 +857,7 @@
 
         <div class="section-inner journey-note">
           <p>Not every book follows the same path, and a particular outcome cannot be guaranteed for every item. The goal is to keep as many usable books as possible in circulation so they can be read, shared, and rediscovered.</p>
+          <p>For people deciding what to do with old books, pickup can be a practical alternative to throwing away or recycling books that may still have useful life.</p>
           <p class="ai-note">CNY Book Rescue does not collect books for the purpose of feeding or training AI systems.</p>
         </div>
       </section>
@@ -929,10 +935,16 @@
             <p>Tell us a little about your books and we'll contact you to discuss free at-home pickup options.</p>
           </div>
 
-          <form class="pickup-form" id="pickup-form" action="https://formsubmit.co/ajax/cnybookrescue@gmail.com" method="POST" novalidate>
-            <div class="form-status" id="form-success" role="status" aria-live="polite" hidden>
-              Thank you! Your pickup request has been received. We'll be in touch soon.
-            </div>
+          <div class="pickup-form-column">
+            <aside class="pickup-policy-note" aria-label="Pickup policy">
+              <p><strong>Please note:</strong> CNY Book Rescue accepts donated books and media only. We do not purchase collections or provide monetary compensation.</p>
+              <p>Standard pickups within our normal service area are free. Exceptionally large pickups or pickups outside our normal service area that require additional travel, equipment rentals, or additional labor may require a cost-recovery fee. Any such cost will be discussed and agreed upon before the pickup is scheduled.</p>
+            </aside>
+
+            <form class="pickup-form" id="pickup-form" action="https://formsubmit.co/ajax/cnybookrescue@gmail.com" method="POST" novalidate>
+              <div class="form-status" id="form-success" role="status" aria-live="polite" hidden>
+                Thank you for contacting CNY Book Rescue. We appreciate your interest in donating your books and media. We'll review your pickup request and follow up with you.
+              </div>
             <div class="form-status form-status-error" id="form-error" role="alert" hidden>
               Something went wrong while sending your request. Please try again in a moment.
             </div>
@@ -1037,7 +1049,8 @@
             <p class="privacy-note">Information submitted through this form is used to respond to your pickup request, coordinate service, and maintain internal records related to items received by CNY Book Rescue. We do not sell your contact information.</p>
 
             <button class="button button-primary form-button" type="submit">Submit Pickup Request</button>
-          </form>
+            </form>
+          </div>
         </div>
       </section>
 
