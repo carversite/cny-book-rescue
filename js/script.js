@@ -8,66 +8,16 @@ const currentYear = document.querySelector("#current-year");
 const thirdPartyAuthority = document.querySelector("#thirdPartyAuthority");
 const authorityRelationshipField = document.querySelector("#authorityRelationshipField");
 const authorityRelationship = document.querySelector("#authorityRelationship");
+const formUtils = window.CNYFormUtils;
 
-const validators = {
-  firstName(value) {
-    return value.trim() ? "" : "Please enter your first name.";
-  },
-  lastName(value) {
-    return value.trim() ? "" : "Please enter your last name.";
-  },
-  email(value) {
-    const trimmed = value.trim();
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!trimmed) {
-      return "Please enter your email address.";
-    }
-
-    return emailPattern.test(trimmed) ? "" : "Please enter a valid email address.";
-  },
-  zipCode(value) {
-    const trimmed = value.trim();
-    const zipPattern = /^\d{5}(-\d{4})?$/;
-
-    if (!trimmed) {
-      return "Please enter your ZIP code.";
-    }
-
-    return zipPattern.test(trimmed) ? "" : "Please enter a valid ZIP code.";
-  },
-  ownershipTransferConfirmed(value, field) {
-    return field.checked ? "" : "Please confirm that you own or have authority to provide these items.";
-  }
-};
-
-function normalizeZipCode(value) {
-  const digits = value.replace(/\D/g, "").slice(0, 9);
-
-  if (digits.length <= 5) {
-    return digits;
-  }
-
-  return `${digits.slice(0, 5)}-${digits.slice(5)}`;
-}
-
-if (currentYear) {
-  currentYear.textContent = new Date().getFullYear();
-}
+if (currentYear) currentYear.textContent = new Date().getFullYear();
 
 function trackEvent(eventName, parameters = {}) {
-  if (typeof window.gtag !== "function") {
-    return;
-  }
-
-  window.gtag("event", eventName, parameters);
+  if (typeof window.gtag === "function") window.gtag("event", eventName, parameters);
 }
 
 function closeMobileMenu() {
-  if (!navToggle || !navMenu) {
-    return;
-  }
-
+  if (!navToggle || !navMenu) return;
   navToggle.setAttribute("aria-expanded", "false");
   navToggle.setAttribute("aria-label", "Open navigation menu");
   navMenu.classList.remove("is-open");
@@ -76,7 +26,6 @@ function closeMobileMenu() {
 
 function toggleMobileMenu() {
   const isOpen = navToggle.getAttribute("aria-expanded") === "true";
-
   navToggle.setAttribute("aria-expanded", String(!isOpen));
   navToggle.setAttribute("aria-label", isOpen ? "Open navigation menu" : "Close navigation menu");
   navMenu.classList.toggle("is-open", !isOpen);
@@ -84,202 +33,116 @@ function toggleMobileMenu() {
 }
 
 function scrollToTarget(targetId) {
-  const target = document.querySelector(targetId);
+  document.querySelector(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 
-  if (!target) {
+function getCanonicalUrl() {
+  return document.querySelector("link[rel='canonical']")?.href || window.location.href.split("#")[0];
+}
+
+async function copyText(value) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(value);
     return;
   }
-
-  target.scrollIntoView({ behavior: "smooth", block: "start" });
+  const fallback = document.createElement("textarea");
+  fallback.value = value;
+  fallback.setAttribute("readonly", "");
+  fallback.style.position = "fixed";
+  fallback.style.opacity = "0";
+  document.body.append(fallback);
+  fallback.select();
+  const copied = document.execCommand("copy");
+  fallback.remove();
+  if (!copied) throw new Error("Copy failed");
 }
 
-function setFieldError(field, message) {
-  const errorElement = document.querySelector(`#${field.id}-error`);
+function addSocialSharing() {
+  const footer = document.querySelector(".site-footer");
+  if (!footer || document.querySelector(".share-section")) return;
 
-  field.classList.toggle("is-invalid", Boolean(message));
-  field.setAttribute("aria-invalid", String(Boolean(message)));
+  const section = document.createElement("section");
+  section.className = "share-section";
+  section.setAttribute("aria-labelledby", "share-title");
+  section.innerHTML = `
+    <div class="section-inner">
+      <div class="share-inner">
+        <h2 id="share-title">Help Spread the Word!</h2>
+        <div class="share-controls" aria-label="Share this page">
+          <button class="share-button" type="button" data-share-platform="facebook"><span class="share-icon" aria-hidden="true">f</span><span>Facebook</span></button>
+          <button class="share-button" type="button" data-share-platform="nextdoor"><span class="share-icon" aria-hidden="true">N</span><span>Nextdoor</span></button>
+          <button class="share-button" type="button" data-share-platform="instagram"><span class="share-icon" aria-hidden="true">IG</span><span>Instagram</span></button>
+          <button class="share-button" type="button" data-share-platform="email"><span class="share-icon" aria-hidden="true">@</span><span>Email</span></button>
+          <button class="share-button" type="button" data-share-platform="copy_link"><span class="share-icon" aria-hidden="true">L</span><span>Copy Link</span></button>
+          <button class="share-button" type="button" data-share-platform="native_share"><span class="share-icon" aria-hidden="true">S</span><span>Share</span></button>
+        </div>
+      </div>
+      <p class="share-status" role="status" aria-live="polite"></p>
+    </div>`;
+  footer.before(section);
 
-  if (errorElement) {
-    errorElement.textContent = message;
-    field.setAttribute("aria-describedby", errorElement.id);
-  }
-}
+  const status = section.querySelector(".share-status");
+  const pageUrl = getCanonicalUrl();
+  const pageTitle = document.title;
+  const shareText = document.querySelector("meta[name='description']")?.content || "Learn about free book and media pickup from CNY Book Rescue.";
 
-function validateField(field) {
-  if (field.name === "zipCode") {
-    field.value = normalizeZipCode(field.value);
-  }
+  section.querySelectorAll("[data-share-platform]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const platform = button.dataset.sharePlatform;
+      status.textContent = "";
+      try {
+        if (platform === "facebook") {
+          const popup = window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}`, "facebook-share", "width=720,height=620,noopener,noreferrer");
+          if (!popup) throw new Error("The Facebook sharing window was blocked.");
+          trackEvent("social_share_click", { share_platform: "facebook", page_path: window.location.pathname, share_method: "direct" });
+          return;
+        }
+        if (platform === "email") {
+          const subject = encodeURIComponent(`${pageTitle} | CNY Book Rescue`);
+          const body = encodeURIComponent(`${shareText}\n\n${pageUrl}`);
+          trackEvent("social_share_click", { share_platform: "email", page_path: window.location.pathname, share_method: "direct" });
+          window.location.href = `mailto:?subject=${subject}&body=${body}`;
+          return;
+        }
+        if (platform === "native_share" && navigator.share) {
+          await navigator.share({ title: pageTitle, text: shareText, url: pageUrl });
+          status.textContent = "The share menu was completed.";
+          trackEvent("social_share_click", { share_platform: "native_share", page_path: window.location.pathname, share_method: "native" });
+          return;
+        }
 
-  const validator = validators[field.name];
-  const message = validator ? validator(field.value, field) : "";
-
-  setFieldError(field, message);
-  return !message;
-}
-
-function validateForm(form) {
-  const fieldsToValidate = form.querySelectorAll("[name='firstName'], [name='lastName'], [name='email'], [name='zipCode'], [name='ownershipTransferConfirmed']");
-  let isValid = true;
-
-  fieldsToValidate.forEach((field) => {
-    if (!validateField(field)) {
-      isValid = false;
-    }
+        await copyText(pageUrl);
+        status.textContent = platform === "nextdoor"
+          ? "Link copied. Paste it into a Nextdoor post."
+          : platform === "instagram"
+            ? "Link copied. Paste it into Instagram where links are supported."
+            : platform === "native_share"
+              ? "Sharing is not available in this browser, so the link was copied."
+              : "Link copied to your clipboard.";
+        trackEvent("social_share_click", { share_platform: platform, page_path: window.location.pathname, share_method: "fallback" });
+      } catch (error) {
+        if (error?.name === "AbortError") {
+          status.textContent = "Sharing was canceled.";
+        } else {
+          status.textContent = error?.message || "The sharing action could not be completed.";
+        }
+      }
+    });
   });
-
-  return isValid;
 }
 
-function showValidationSummary(form) {
-  const firstInvalidField = form.querySelector(".is-invalid");
-  const firstError = firstInvalidField
-    ? document.querySelector(`#${firstInvalidField.id}-error`)?.textContent.trim()
-    : "";
+addSocialSharing();
 
-  errorMessage.textContent = firstError
-    ? `Please fix the highlighted field: ${firstError}`
-    : "Please fix the highlighted fields before submitting your pickup request.";
-  errorMessage.hidden = false;
-  errorMessage.scrollIntoView({ behavior: "smooth", block: "center" });
-
-  if (firstInvalidField) {
-    firstInvalidField.focus({ preventScroll: true });
-  }
-}
-
-function syncAuthorityRelationship() {
-  if (!thirdPartyAuthority || !authorityRelationshipField || !authorityRelationship) {
-    return;
-  }
-
-  const shouldShow = thirdPartyAuthority.checked;
-
-  authorityRelationshipField.hidden = !shouldShow;
-
-  if (!shouldShow) {
-    authorityRelationship.value = "";
-    setFieldError(authorityRelationship, "");
-  }
-}
-
-function buildPayload(form) {
-  const formData = new FormData(form);
-  const checkboxValue = (fieldName) => {
-    const field = form.elements[fieldName];
-    return field && field.checked ? "Yes" : "No";
-  };
-  const firstName = formData.get("firstName").trim();
-  const lastName = formData.get("lastName").trim();
-  const email = formData.get("email").trim();
-  const cellNumber = formData.get("cellNumber").trim();
-  const cityTown = formData.get("cityTown").trim();
-  const zipCode = normalizeZipCode(formData.get("zipCode").trim());
-  const bookEstimate = formData.get("bookEstimate");
-  const largeCollection = checkboxValue("largeCollection");
-  const clothingPickup = checkboxValue("clothingPickup");
-  const ownershipTransferConfirmed = checkboxValue("ownershipTransferConfirmed");
-  const thirdPartyAuthority = checkboxValue("thirdPartyAuthority");
-  const authorityRelationship = formData.get("authorityRelationship").trim();
-  const comments = formData.get("comments").trim();
-  const message = [
-    `Name: ${firstName} ${lastName}`,
-    `Email: ${email}`,
-    `Cell Number: ${cellNumber || "Not provided"}`,
-    `City / Town: ${cityTown || "Not provided"}`,
-    `ZIP Code: ${zipCode || "Not provided"}`,
-    `Estimated Number of Books: ${bookEstimate || "Not provided"}`,
-    `Large Collection: ${largeCollection}`,
-    `Unwanted Clothing Pickup: ${clothingPickup}`,
-    `Ownership and Transfer Confirmation Checked: ${ownershipTransferConfirmed}`,
-    `Third-Party Authority Checkbox Checked: ${thirdPartyAuthority}`,
-    `Authority / Relationship: ${authorityRelationship || "Not provided"}`,
-    "",
-    "Comments:",
-    comments || "Not provided"
-  ].join("\n");
-
-  return {
-    _subject: "New CNY Book Rescue pickup request",
-    _template: "table",
-    _honey: formData.get("_honey").trim(),
-    name: `${firstName} ${lastName}`,
-    email,
-    message,
-    "First Name": firstName,
-    "Last Name": lastName,
-    "Email Address": email,
-    "Cell Number": cellNumber,
-    "City / Town": cityTown,
-    "ZIP Code": zipCode,
-    "Estimated Number of Books": bookEstimate,
-    "Large Collection": largeCollection,
-    "Unwanted Clothing Pickup": clothingPickup,
-    "Ownership Transfer Confirmed": ownershipTransferConfirmed,
-    "Ownership Confirmation Text": "I confirm that I own, or have authority to dispose of, the books and/or media I am offering to CNY Book Rescue. I understand that any items accepted and picked up by CNY Book Rescue are voluntarily transferred to CNY Book Rescue.",
-    "Third-Party Authority": thirdPartyAuthority,
-    "Authority / Relationship": authorityRelationship,
-    Comments: comments
-  };
-}
-
-async function submitPickupRequest(payload) {
-  const endpoint = pickupForm.getAttribute("action");
-
-  if (!endpoint || endpoint.includes("YOUR_EMAIL@example.com")) {
-    throw new Error("FormSubmit recipient email is not configured.");
-  }
-
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json"
-    },
-    body: JSON.stringify(payload)
-  });
-
-  let data = {};
-
-  try {
-    data = await response.json();
-  } catch {
-    data = {};
-  }
-
-  if (!response.ok || data.success === false) {
-    throw new Error(data.message || "FormSubmit request failed.");
-  }
-
-  return data;
-}
-
-if (navToggle && navMenu) {
-  navToggle.addEventListener("click", toggleMobileMenu);
-}
-
-if (thirdPartyAuthority) {
-  thirdPartyAuthority.addEventListener("change", syncAuthorityRelationship);
-  syncAuthorityRelationship();
-}
+if (navToggle && navMenu) navToggle.addEventListener("click", toggleMobileMenu);
 
 navLinks.forEach((link) => {
   link.addEventListener("click", (event) => {
     const href = link.getAttribute("href");
-    const analyticsEvent = link.dataset.analyticsEvent;
-
-    if (!href || !href.startsWith("#")) {
-      return;
-    }
-
+    if (!href || !href.startsWith("#")) return;
     event.preventDefault();
-
-    if (analyticsEvent) {
-      trackEvent(analyticsEvent, {
-        link_text: link.textContent.trim(),
-        link_url: href
-      });
+    if (link.dataset.analyticsEvent) {
+      trackEvent(link.dataset.analyticsEvent, { link_text: link.textContent.trim(), link_url: href });
     }
-
     closeMobileMenu();
     scrollToTarget(href);
   });
@@ -288,85 +151,421 @@ navLinks.forEach((link) => {
 document.querySelectorAll("a[href^='tel:'], a[href^='mailto:'], a[href^='sms:']").forEach((link) => {
   link.addEventListener("click", () => {
     const href = link.getAttribute("href") || "";
-    const eventName = href.startsWith("tel:")
-      ? "phone_click"
-      : href.startsWith("mailto:")
-        ? "email_click"
-        : "sms_click";
-
-    trackEvent(eventName, {
-      link_text: link.textContent.trim(),
-      link_url: href
-    });
+    const eventName = href.startsWith("tel:") ? "phone_click" : href.startsWith("mailto:") ? "email_click" : "sms_click";
+    trackEvent(eventName, { link_text: link.textContent.trim(), link_url: href });
   });
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
-    closeMobileMenu();
-  }
+  if (event.key === "Escape") closeMobileMenu();
 });
 
-if (pickupForm) {
-  pickupForm.querySelectorAll("input, select, textarea").forEach((field) => {
-    field.addEventListener("input", () => {
-      if (field.name === "zipCode") {
-        field.value = normalizeZipCode(field.value);
-      }
+if (pickupForm && formUtils) {
+  const pickupFields = pickupForm.querySelector("#pickup-fields");
+  const requestTypeInputs = pickupForm.querySelectorAll("[name='requestType']");
+  const pickupPolicy = document.querySelector(".pickup-policy-note");
+  const contactTitle = document.querySelector("#contact-title");
+  const contactIntroText = document.querySelector(".contact-intro > p:last-child");
+  const comments = pickupForm.elements.comments;
+  const commentsLabel = document.querySelector("#comments-label");
+  const privacyNote = pickupForm.querySelector(".privacy-note");
+  const zipCode = pickupForm.elements.zipCode;
+  const pickupCounty = pickupForm.elements.pickupCounty;
+  const pickupCountyField = document.querySelector("#pickupCountyField");
+  const serviceAreaMessage = document.querySelector("#service-area-message");
+  const minimumMessage = document.querySelector("#minimum-message");
+  const bookEstimate = pickupForm.elements.bookEstimate;
+  const submitButton = pickupForm.querySelector("button[type='submit']");
+  const donationDialog = document.querySelector("#donation-confirmation-dialog");
+  const confirmDonation = document.querySelector("#confirm-donation");
+  const cancelDonation = document.querySelector("#cancel-donation");
+  let zipIndex = null;
+  let zipDataLoadError = null;
+  let currentLocation = null;
+  let isSubmitting = false;
+  let returnFocusElement = null;
 
-      if (validators[field.name]) {
-        validateField(field);
-      }
+  const zipDataPromise = fetch("data/service-area-zips.json", { cache: "no-cache" })
+    .then((response) => {
+      if (!response.ok) throw new Error("Service area data could not be loaded.");
+      return response.json();
+    })
+    .then((data) => {
+      zipIndex = formUtils.buildZipIndex(data);
+      return zipIndex;
+    })
+    .catch((error) => {
+      zipDataLoadError = error;
+      return null;
     });
 
-    field.addEventListener("blur", () => {
-      if (validators[field.name]) {
-        validateField(field);
-      }
-    });
-  });
+  function getRequestType() {
+    return pickupForm.elements.requestType.value;
+  }
 
-  pickupForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    successMessage.hidden = true;
+  function setFieldError(field, message) {
+    const errorElement = document.querySelector(`#${field.id}-error`);
+    const container = field.closest(".field, .checkbox-field, fieldset");
+    field.classList.toggle("is-invalid", Boolean(message));
+    field.setAttribute("aria-invalid", String(Boolean(message)));
+    container?.classList.toggle("has-error", Boolean(message));
+    if (errorElement) {
+      errorElement.textContent = message;
+      const describedBy = [field.getAttribute("data-hint-id"), message ? errorElement.id : ""].filter(Boolean).join(" ");
+      if (describedBy) field.setAttribute("aria-describedby", describedBy);
+      else field.removeAttribute("aria-describedby");
+    }
+  }
+
+  pickupCounty.setAttribute("data-hint-id", "pickupCounty-hint");
+
+  function clearAllErrors() {
+    pickupForm.querySelectorAll(".is-invalid").forEach((field) => setFieldError(field, ""));
     errorMessage.hidden = true;
+  }
 
-    if (!validateForm(pickupForm)) {
-      showValidationSummary(pickupForm);
-      return;
+  function syncAuthorityRelationship() {
+    if (!thirdPartyAuthority || !authorityRelationshipField || !authorityRelationship) return;
+    authorityRelationshipField.hidden = !thirdPartyAuthority.checked;
+    if (!thirdPartyAuthority.checked) {
+      authorityRelationship.value = "";
+      setFieldError(authorityRelationship, "");
+    }
+  }
+
+  function setPickupControlsEnabled(enabled) {
+    pickupFields.hidden = !enabled;
+    pickupFields.querySelectorAll("input, select, textarea").forEach((field) => {
+      field.disabled = !enabled;
+    });
+  }
+
+  function syncRequestType() {
+    const isPickup = getRequestType() === "pickup";
+    setPickupControlsEnabled(isPickup);
+    pickupPolicy.hidden = !isPickup;
+    comments.required = !isPickup;
+    commentsLabel.innerHTML = isPickup ? "Additional Information" : "Message <span aria-hidden='true'>*</span>";
+    comments.placeholder = isPickup
+      ? "Tell us approximately what types of books, media, video games, or other items you have, whether they are boxed or shelved, and any additional details that may help us plan the pickup."
+      : "How can CNY Book Rescue help?";
+    submitButton.textContent = isPickup ? "Submit Pickup Request" : "Send Message";
+    contactTitle.textContent = isPickup ? "Request a Book Pickup" : "Contact CNY Book Rescue";
+    contactIntroText.textContent = isPickup
+      ? "Tell us a little about your books and we'll contact you to discuss free at-home pickup options."
+      : "Send us your question and we'll follow up by email.";
+    privacyNote.textContent = isPickup
+      ? "Information submitted through this form is used to respond to your pickup request, coordinate service, and maintain internal records related to items received by CNY Book Rescue. We do not sell your contact information."
+      : "Information submitted through this form is used to respond to your question. We do not sell your contact information.";
+    successMessage.hidden = true;
+    clearAllErrors();
+    syncAuthorityRelationship();
+  }
+
+  function setCountyOptions(serviceCounties) {
+    const previousValue = pickupCounty.value;
+    pickupCounty.replaceChildren(new Option("Select the physical pickup county", ""));
+    serviceCounties.forEach((county) => pickupCounty.add(new Option(`${county} County`, county)));
+    pickupCounty.value = serviceCounties.includes(previousValue) ? previousValue : "";
+    pickupCountyField.hidden = false;
+    pickupCounty.disabled = false;
+    pickupCounty.required = true;
+  }
+
+  function hideCountySelector() {
+    pickupCountyField.hidden = true;
+    pickupCounty.required = false;
+    pickupCounty.disabled = true;
+    pickupCounty.value = "";
+    setFieldError(pickupCounty, "");
+  }
+
+  function showOutOfAreaMessage() {
+    serviceAreaMessage.replaceChildren();
+    serviceAreaMessage.classList.add("is-outside");
+    serviceAreaMessage.append("Sorry, this ZIP code is outside our current service area. We may be able to accommodate pickups outside our regular service area on a case-by-case basis. Please select ");
+    const inquiryButton = document.createElement("button");
+    inquiryButton.type = "button";
+    inquiryButton.textContent = "Ask a Question";
+    inquiryButton.addEventListener("click", () => {
+      pickupForm.elements.requestType.value = "inquiry";
+      syncRequestType();
+      comments.focus();
+    });
+    serviceAreaMessage.append(inquiryButton, " above to submit a general inquiry about pickup availability in your area.");
+    serviceAreaMessage.hidden = false;
+  }
+
+  function updateLocationFeedback(showErrors = false) {
+    currentLocation = null;
+    minimumMessage.hidden = true;
+    serviceAreaMessage.hidden = true;
+    serviceAreaMessage.classList.remove("is-outside");
+    if (!zipIndex) {
+      hideCountySelector();
+      if (showErrors) setFieldError(zipCode, "Service area validation is temporarily unavailable. Please select Ask a Question or try again later.");
+      return { status: zipDataLoadError ? "data_unavailable" : "data_loading" };
     }
 
-    const payload = buildPayload(pickupForm);
-    const submitButton = pickupForm.querySelector("button[type='submit']");
+    const result = formUtils.getLocationStatus(zipCode.value, pickupCounty.value, zipIndex);
+    if (result.status === "invalid_format") {
+      hideCountySelector();
+      if (showErrors || zipCode.value.length === 5) setFieldError(zipCode, "Please enter a valid 5-digit ZIP code.");
+      return result;
+    }
+    if (result.status === "outside_service_area") {
+      hideCountySelector();
+      setFieldError(zipCode, "This ZIP code is outside our current service area.");
+      showOutOfAreaMessage();
+      return result;
+    }
+
+    setFieldError(zipCode, "");
+    if (result.status === "county_unresolved") {
+      setCountyOptions(result.serviceCounties);
+      serviceAreaMessage.textContent = result.allCounties.some((county) => !result.serviceCounties.includes(county))
+        ? "This ZIP also extends outside our regular service area. Select a listed county only if the physical pickup address is in that county; otherwise use Ask a Question."
+        : "This ZIP crosses county boundaries. Select the county where the physical pickup address is located.";
+      serviceAreaMessage.hidden = false;
+      if (showErrors) setFieldError(pickupCounty, "Please select the county where the pickup address is physically located.");
+      return result;
+    }
+
+    if (result.allCounties.length > 1) {
+      setCountyOptions(result.serviceCounties);
+    } else {
+      hideCountySelector();
+    }
+    currentLocation = result;
+    minimumMessage.textContent = `Minimum for your pickup location: ${result.minimum} items.`;
+    minimumMessage.hidden = false;
+    return result;
+  }
+
+  function validateEmail() {
+    const email = pickupForm.elements.email;
+    const message = !email.value.trim() ? "Please enter your email address." : formUtils.isPracticalEmail(email.value) ? "" : "Please enter a valid email address.";
+    setFieldError(email, message);
+    return !message;
+  }
+
+  function validateRequiredText(field, message) {
+    const error = field.value.trim() ? "" : message;
+    setFieldError(field, error);
+    return !error;
+  }
+
+  function validateForm() {
+    let validationReason = "";
+    const rememberReason = (reason) => { validationReason ||= reason; };
+    if (!validateRequiredText(pickupForm.elements.firstName, "Please enter your first name.")) rememberReason("required_field_missing");
+    if (!validateRequiredText(pickupForm.elements.lastName, "Please enter your last name.")) rememberReason("required_field_missing");
+    if (!validateEmail()) rememberReason(pickupForm.elements.email.value.trim() ? "email_invalid_format" : "required_field_missing");
+
+    if (getRequestType() === "inquiry") {
+      if (!validateRequiredText(comments, "Please enter your message.")) rememberReason("required_field_missing");
+      return { valid: !validationReason, reason: validationReason };
+    }
+
+    if (!validateRequiredText(pickupForm.elements.pickupStreetAddress, "Please enter the pickup street address.")) rememberReason("required_field_missing");
+    if (!validateRequiredText(pickupForm.elements.cityTown, "Please enter the pickup city.")) rememberReason("required_field_missing");
+    if (!pickupForm.elements.pickupState.value) {
+      setFieldError(pickupForm.elements.pickupState, "Please select the pickup state.");
+      rememberReason("required_field_missing");
+    } else setFieldError(pickupForm.elements.pickupState, "");
+
+    const locationResult = updateLocationFeedback(true);
+    if (locationResult.status === "invalid_format") rememberReason("zip_invalid_format");
+    if (locationResult.status === "outside_service_area") rememberReason("zip_outside_service_area");
+    if (locationResult.status === "county_unresolved") rememberReason("county_unresolved");
+    if (["data_unavailable", "data_loading"].includes(locationResult.status)) rememberReason("service_area_data_unavailable");
+
+    if (!bookEstimate.value) {
+      setFieldError(bookEstimate, "Please select an estimated quantity.");
+      rememberReason("required_field_missing");
+    } else if (locationResult.status === "valid" && !formUtils.quantityMeetsMinimum(bookEstimate.value, locationResult.minimum)) {
+      setFieldError(bookEstimate, `Please select an estimate of at least ${locationResult.minimum} items for this pickup location.`);
+      rememberReason("quantity_below_minimum");
+    } else setFieldError(bookEstimate, "");
+
+    if (!pickupForm.elements.ownershipTransferConfirmed.checked) {
+      setFieldError(pickupForm.elements.ownershipTransferConfirmed, "Please check this box to confirm you are authorized to donate these materials.");
+      rememberReason("ownership_acknowledgment_missing");
+    } else setFieldError(pickupForm.elements.ownershipTransferConfirmed, "");
+
+    return { valid: !validationReason, reason: validationReason };
+  }
+
+  function showValidationSummary(reason) {
+    const firstInvalid = pickupForm.querySelector(".is-invalid:not([disabled])");
+    const fieldError = firstInvalid ? document.querySelector(`#${firstInvalid.id}-error`)?.textContent.trim() : "";
+    errorMessage.textContent = fieldError ? `Please fix the highlighted field: ${fieldError}` : "Please fix the highlighted fields before submitting.";
+    errorMessage.hidden = false;
+    trackEvent("invalid_form_submission", { form_type: getRequestType(), validation_reason: reason || "required_field_missing", page_path: window.location.pathname });
+    if (firstInvalid) {
+      firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
+      firstInvalid.focus({ preventScroll: true });
+    } else errorMessage.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function checkboxValue(fieldName) {
+    return pickupForm.elements[fieldName]?.checked ? "Yes" : "No";
+  }
+
+  function createRequestId() {
+    return window.crypto?.randomUUID?.() || `cny-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+
+  function buildPayload(agreement = null) {
+    const formData = new FormData(pickupForm);
+    const firstName = String(formData.get("firstName") || "").trim();
+    const lastName = String(formData.get("lastName") || "").trim();
+    const email = String(formData.get("email") || "").trim();
+    const phone = String(formData.get("cellNumber") || "").trim();
+    const messageText = String(formData.get("comments") || "").trim();
+    const requestType = getRequestType();
+    const common = {
+      _subject: requestType === "pickup" ? "[CNY Book Rescue — Pickup Request] New request" : "[CNY Book Rescue — General Inquiry] New message",
+      _template: "table",
+      _honey: String(formData.get("_honey") || "").trim(),
+      submission_type: requestType,
+      name: `${firstName} ${lastName}`,
+      email,
+      "First Name": firstName,
+      "Last Name": lastName,
+      "Email Address": email,
+      "Phone Number": phone || "Not provided"
+    };
+    if (requestType === "inquiry") return { ...common, message: messageText, Message: messageText };
+
+    const estimateLabels = { "25-49": "25-49 items", "50-100": "50-100 items", "101-500": "101-500 items", "501-1000": "501-1,000 items", "1001-plus": "More than 1,000 items" };
+    const pickupDetails = {
+      "Pickup Request ID": agreement?.requestId || createRequestId(),
+      "Pickup Street Address": String(formData.get("pickupStreetAddress") || "").trim(),
+      "Pickup City": String(formData.get("cityTown") || "").trim(),
+      "Pickup State": String(formData.get("pickupState") || "").trim(),
+      "Pickup ZIP Code": String(formData.get("zipCode") || "").trim(),
+      "Pickup County": currentLocation?.county || String(formData.get("pickupCounty") || "").trim(),
+      "Applicable Minimum": `${currentLocation?.minimum || "Unknown"} items`,
+      "Estimated Number of Books & Media": estimateLabels[String(formData.get("bookEstimate") || "")] || "Not provided",
+      "Large Collection": checkboxValue("largeCollection"),
+      "Unwanted Clothing Pickup": checkboxValue("clothingPickup"),
+      "Additional Information": messageText || "Not provided",
+      "Ownership Transfer Confirmed": checkboxValue("ownershipTransferConfirmed"),
+      "Ownership Confirmation Text": "I confirm that I own, or have authority to dispose of, the books and/or media I am offering to CNY Book Rescue. I understand that any items accepted and picked up by CNY Book Rescue are voluntarily transferred to CNY Book Rescue.",
+      "Third-Party Authority": checkboxValue("thirdPartyAuthority"),
+      "Authority / Relationship": String(formData.get("authorityRelationship") || "").trim() || "Not provided",
+      "Donation Agreement Accepted": agreement ? "Yes" : "No",
+      "Donation Agreement Version": agreement?.version || "Not accepted",
+      "Donation Agreement Accepted At": agreement?.acceptedAt || "Not accepted"
+    };
+    const message = Object.entries(pickupDetails).map(([label, value]) => `${label}: ${value}`).join("\n");
+    return { ...common, message, ...pickupDetails };
+  }
+
+  async function sendPayload(payload) {
+    const endpoint = pickupForm.getAttribute("action");
+    if (!endpoint) throw new Error("The form submission service is not configured.");
+    const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(payload) });
+    let data = {};
+    try { data = await response.json(); } catch { data = {}; }
+    if (!response.ok || data.success === false) throw new Error(data.message || "Something went wrong while sending your request. Please try again in a moment.");
+    return data;
+  }
+
+  async function performSubmission(agreement = null) {
+    if (isSubmitting) return;
+    isSubmitting = true;
     const originalButtonText = submitButton.textContent;
-
     submitButton.disabled = true;
+    confirmDonation.disabled = true;
     submitButton.textContent = "Sending...";
-
+    errorMessage.hidden = true;
     try {
-      await submitPickupRequest(payload);
-
-      trackEvent("pickup_request_submit", {
-        book_estimate: payload["Estimated Number of Books"] || "Not provided",
-        city_town_provided: payload["City / Town"] ? "Yes" : "No",
-        zip_code_provided: payload["ZIP Code"] ? "Yes" : "No",
-        large_collection: payload["Large Collection"],
-        unwanted_clothing_pickup: payload["Unwanted Clothing Pickup"]
-      });
-
+      const requestType = getRequestType();
+      await sendPayload(buildPayload(agreement));
+      trackEvent(requestType === "pickup" ? "pickup_request_submit" : "general_inquiry_submit", { form_type: requestType, page_path: window.location.pathname });
+      if (donationDialog.open) donationDialog.close();
       pickupForm.reset();
-      syncAuthorityRelationship();
-      pickupForm.querySelectorAll(".is-invalid").forEach((field) => setFieldError(field, ""));
+      pickupForm.elements.requestType.value = "pickup";
+      hideCountySelector();
+      currentLocation = null;
+      minimumMessage.hidden = true;
+      serviceAreaMessage.hidden = true;
+      syncRequestType();
+      successMessage.innerHTML = requestType === "pickup"
+        ? "<strong>Thank You for Contacting CNY Book Rescue!</strong><br>Your pickup request has been received.<br><strong>Please monitor your email inbox, including your spam or junk folder, for scheduling information.</strong><br>Your pickup is not confirmed until CNY Book Rescue contacts you to arrange an appointment."
+        : "<strong>Thank You for Contacting CNY Book Rescue!</strong><br>Your message has been received.<br><strong>Please monitor your email inbox, including your spam or junk folder, for our response.</strong>";
       successMessage.hidden = false;
       successMessage.scrollIntoView({ behavior: "smooth", block: "center" });
     } catch (error) {
       console.warn(error);
-      errorMessage.textContent = error.message || "Something went wrong while sending your request. Please try again in a moment.";
+      if (donationDialog.open) donationDialog.close();
+      errorMessage.textContent = error?.message || "Something went wrong while sending your request. Please try again in a moment.";
       errorMessage.hidden = false;
       errorMessage.scrollIntoView({ behavior: "smooth", block: "center" });
     } finally {
+      isSubmitting = false;
       submitButton.disabled = false;
+      confirmDonation.disabled = false;
       submitButton.textContent = originalButtonText;
     }
+  }
+
+  requestTypeInputs.forEach((input) => input.addEventListener("change", syncRequestType));
+  if (thirdPartyAuthority) thirdPartyAuthority.addEventListener("change", syncAuthorityRelationship);
+  pickupForm.querySelectorAll("input, select, textarea").forEach((field) => {
+    const clearOnEdit = () => { if (field.classList.contains("is-invalid")) setFieldError(field, ""); };
+    field.addEventListener("input", clearOnEdit);
+    field.addEventListener("change", clearOnEdit);
   });
+  pickupForm.elements.email.addEventListener("blur", validateEmail);
+  comments.addEventListener("blur", () => { if (getRequestType() === "inquiry") validateRequiredText(comments, "Please enter your message."); });
+  zipCode.addEventListener("input", () => {
+    zipCode.value = formUtils.normalizeFiveDigitZip(zipCode.value);
+    updateLocationFeedback(false);
+  });
+  zipCode.addEventListener("blur", () => updateLocationFeedback(true));
+  pickupCounty.addEventListener("change", () => {
+    const result = updateLocationFeedback(true);
+    if (result.status === "valid" && bookEstimate.value) {
+      setFieldError(bookEstimate, formUtils.quantityMeetsMinimum(bookEstimate.value, result.minimum) ? "" : `Please select an estimate of at least ${result.minimum} items for this pickup location.`);
+    }
+  });
+  bookEstimate.addEventListener("change", () => {
+    if (currentLocation && !formUtils.quantityMeetsMinimum(bookEstimate.value, currentLocation.minimum)) {
+      setFieldError(bookEstimate, `Please select an estimate of at least ${currentLocation.minimum} items for this pickup location.`);
+    }
+  });
+  pickupForm.elements.ownershipTransferConfirmed.addEventListener("change", () => {
+    if (pickupForm.elements.ownershipTransferConfirmed.checked) setFieldError(pickupForm.elements.ownershipTransferConfirmed, "");
+  });
+  cancelDonation.addEventListener("click", () => {
+    donationDialog.close();
+    returnFocusElement?.focus();
+  });
+  confirmDonation.addEventListener("click", () => {
+    performSubmission({ version: "2026-11-21", acceptedAt: new Date().toISOString(), requestId: createRequestId() });
+  });
+  pickupForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    successMessage.hidden = true;
+    errorMessage.hidden = true;
+    if (!zipIndex && !zipDataLoadError && getRequestType() === "pickup") await zipDataPromise;
+    const validation = validateForm();
+    if (!validation.valid) {
+      showValidationSummary(validation.reason);
+      return;
+    }
+    if (getRequestType() === "pickup") {
+      returnFocusElement = submitButton;
+      donationDialog.showModal();
+      confirmDonation.focus();
+      return;
+    }
+    performSubmission();
+  });
+
+  syncRequestType();
+  syncAuthorityRelationship();
 }

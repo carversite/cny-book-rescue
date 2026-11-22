@@ -1009,9 +1009,7 @@
             </aside>
 
             <form class="pickup-form" id="pickup-form" action="https://formsubmit.co/ajax/cnybookrescue@gmail.com" method="POST" novalidate>
-              <div class="form-status" id="form-success" role="status" aria-live="polite" hidden>
-                Thank you for contacting CNY Book Rescue. We appreciate your interest in donating your books and media. We'll review your pickup request and follow up with you.
-              </div>
+              <div class="form-status" id="form-success" role="status" aria-live="polite" hidden></div>
             <div class="form-status form-status-error" id="form-error" role="alert" hidden>
               Something went wrong while sending your request. Please try again in a moment.
             </div>
@@ -1022,6 +1020,20 @@
               <label for="website">Website</label>
               <input id="website" name="_honey" type="text" tabindex="-1" autocomplete="off">
             </div>
+
+            <fieldset class="request-type-fieldset">
+              <legend>How can we help you?</legend>
+              <div class="request-type-options">
+                <label class="request-type-option" for="requestTypePickup">
+                  <input id="requestTypePickup" name="requestType" type="radio" value="pickup" checked>
+                  <span>Request a FREE Book &amp; Media Pickup</span>
+                </label>
+                <label class="request-type-option" for="requestTypeInquiry">
+                  <input id="requestTypeInquiry" name="requestType" type="radio" value="inquiry">
+                  <span>Ask a Question</span>
+                </label>
+              </div>
+            </fieldset>
 
             <div class="form-row">
               <div class="field">
@@ -1049,50 +1061,81 @@
               </div>
             </div>
 
-            <div class="form-row">
-              <div class="field">
-                <label for="cityTown">City / Town</label>
-                <input id="cityTown" name="cityTown" type="text" autocomplete="address-level2" placeholder="Syracuse">
-                <p class="error-message" id="cityTown-error"></p>
-              </div>
-              <div class="field">
-                <label for="zipCode">ZIP Code <span aria-hidden="true">*</span></label>
-                <input id="zipCode" name="zipCode" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="13210" pattern="^\d{5}(-\d{4})?$" maxlength="10" title="Enter a 5-digit ZIP code or ZIP+4, such as 13210 or 13210-1234." required>
-                <p class="error-message" id="zipCode-error"></p>
-              </div>
-            </div>
-
             <div class="field">
-              <label for="bookEstimate">Estimated Number of Books</label>
-              <select id="bookEstimate" name="bookEstimate">
-                <option value="">Select an estimate (optional)</option>
-                <option value="1-25 books">1-25 books</option>
-                <option value="26-100 books">26-100 books</option>
-                <option value="101-500 books">101-500 books</option>
-                <option value="500-1,000 books">500-1,000 books</option>
-                <option value="More than 1,000 books">More than 1,000 books</option>
-              </select>
-              <p class="error-message" id="bookEstimate-error"></p>
-            </div>
-
-            <div class="checkbox-field">
-              <input id="largeCollection" name="largeCollection" type="checkbox" value="Yes">
-              <label for="largeCollection">I have boxes of books that may require more than one trip.</label>
-            </div>
-
-            <div class="checkbox-field">
-              <input id="clothingPickup" name="clothingPickup" type="checkbox" value="Yes">
-              <label for="clothingPickup">I have unwanted clothing that I would like picked up too.</label>
-            </div>
-
-            <div class="field">
-              <label for="comments">Comments</label>
+              <label for="comments" id="comments-label">Additional Information</label>
               <textarea id="comments" name="comments" rows="6" placeholder="Tell us approximately what types of books, media, video games, or other items you have, whether they are boxed or shelved, and any additional details that may help us plan the pickup."></textarea>
               <p class="error-message" id="comments-error"></p>
             </div>
 
-            <div class="form-section">
-              <h3>Ownership and Transfer Confirmation</h3>
+            <div id="pickup-fields">
+              <section class="form-section pickup-address-section" aria-labelledby="pickup-address-title">
+                <h3 id="pickup-address-title">Pickup Location</h3>
+                <p class="form-note form-note-flush">Please provide the location where the books and media will be picked up. This may be different from your home or mailing address.</p>
+                <div class="field">
+                  <label for="pickupStreetAddress">Pickup Street Address <span aria-hidden="true">*</span></label>
+                  <input id="pickupStreetAddress" name="pickupStreetAddress" type="text" autocomplete="street-address" required>
+                  <p class="error-message" id="pickupStreetAddress-error"></p>
+                </div>
+                <div class="form-row">
+                  <div class="field">
+                    <label for="cityTown">Pickup City <span aria-hidden="true">*</span></label>
+                    <input id="cityTown" name="cityTown" type="text" autocomplete="address-level2" placeholder="Syracuse" required>
+                    <p class="error-message" id="cityTown-error"></p>
+                  </div>
+                  <div class="field">
+                    <label for="pickupState">Pickup State <span aria-hidden="true">*</span></label>
+                    <select id="pickupState" name="pickupState" autocomplete="address-level1" required>
+                      <option value="NY">New York</option>
+                    </select>
+                    <p class="error-message" id="pickupState-error"></p>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="field">
+                    <label for="zipCode">Pickup ZIP Code <span aria-hidden="true">*</span></label>
+                    <input id="zipCode" name="zipCode" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="13210" pattern="\d{5}" maxlength="5" title="Enter a 5-digit ZIP code." required>
+                    <p class="error-message" id="zipCode-error"></p>
+                  </div>
+                  <div class="field" id="pickupCountyField" hidden>
+                    <label for="pickupCounty">Pickup County <span aria-hidden="true">*</span></label>
+                    <select id="pickupCounty" name="pickupCounty">
+                      <option value="">Select the physical pickup county</option>
+                    </select>
+                    <p class="field-hint" id="pickupCounty-hint">This ZIP crosses county boundaries. Select the county where the pickup address is physically located.</p>
+                    <p class="error-message" id="pickupCounty-error"></p>
+                  </div>
+                </div>
+                <div class="service-area-message" id="service-area-message" aria-live="polite" hidden></div>
+              </section>
+
+              <div class="field">
+                <label for="bookEstimate">Estimated Number of Books &amp; Media <span aria-hidden="true">*</span></label>
+                <select id="bookEstimate" name="bookEstimate" required>
+                  <option value="">Select an estimate</option>
+                  <option value="25-49">25-49 items</option>
+                  <option value="50-100">50-100 items</option>
+                  <option value="101-500">101-500 items</option>
+                  <option value="501-1000">501-1,000 items</option>
+                  <option value="1001-plus">More than 1,000 items</option>
+                </select>
+                <p class="field-hint">Free pickup requires at least 25 items in Oneida, Madison, and Onondaga counties, or 50 items in Herkimer, Otsego, Cayuga, and Oswego counties. Books, commercially produced CDs, and DVDs may be combined. No homemade recordings.</p>
+                <p class="field-hint minimum-message" id="minimum-message" aria-live="polite" hidden></p>
+                <p class="field-hint">Meeting the minimum does not guarantee pickup acceptance or scheduling.</p>
+                <p class="error-message" id="bookEstimate-error"></p>
+              </div>
+
+              <div class="checkbox-field">
+                <input id="largeCollection" name="largeCollection" type="checkbox" value="Yes">
+                <label for="largeCollection">I have boxes of books that may require more than one trip.</label>
+              </div>
+
+              <div class="checkbox-field">
+                <input id="clothingPickup" name="clothingPickup" type="checkbox" value="Yes">
+                <label for="clothingPickup">I have unwanted clothing that I would like picked up too.</label>
+              </div>
+
+              <div class="form-section">
+                <h3>Ownership and Transfer Confirmation</h3>
               <div class="checkbox-field">
                 <input id="ownershipTransferConfirmed" name="ownershipTransferConfirmed" type="checkbox" value="Yes" required>
                 <label for="ownershipTransferConfirmed">I confirm that I own, or have authority to dispose of, the books and/or media I am offering to CNY Book Rescue. I understand that any items accepted and picked up by CNY Book Rescue are voluntarily transferred to CNY Book Rescue.</label>
@@ -1111,12 +1154,30 @@
                 <p class="field-hint">If these items are not personally yours, briefly explain your relationship or authority to provide them.</p>
                 <p class="error-message" id="authorityRelationship-error"></p>
               </div>
+              </div>
             </div>
 
             <p class="privacy-note">Information submitted through this form is used to respond to your pickup request, coordinate service, and maintain internal records related to items received by CNY Book Rescue. We do not sell your contact information.</p>
 
             <button class="button button-primary form-button" type="submit">Submit Pickup Request</button>
             </form>
+
+            <dialog class="donation-dialog" id="donation-confirmation-dialog" aria-labelledby="donation-dialog-title" aria-describedby="donation-dialog-description">
+              <div class="donation-dialog-content">
+                <h2 id="donation-dialog-title">CNY Book Rescue — Donation Confirmation</h2>
+                <div id="donation-dialog-description">
+                  <p>Before submitting your pickup request, please acknowledge the following:</p>
+                  <p>CNY Book Rescue accepts books and media as donations only. We do not purchase books or provide payment for donated materials.</p>
+                  <p>Upon physical transfer, all donated books and media become the sole property of CNY Book Rescue. The donation is final and irrevocable, and the donor relinquishes all ownership rights and claims to the donated materials.</p>
+                  <p>Please monitor your email, including your spam or junk folder, for scheduling information.</p>
+                  <p>Submitting a pickup request does not guarantee or confirm an appointment.</p>
+                </div>
+                <div class="donation-dialog-actions">
+                  <button class="button button-primary" id="confirm-donation" type="button">I Agree — Submit Request</button>
+                  <button class="button button-secondary" id="cancel-donation" type="button">Cancel — Return to Form</button>
+                </div>
+              </div>
+            </dialog>
           </div>
         </div>
       </section>
@@ -1166,6 +1227,7 @@
       </div>
     </footer>
 
+    <script src="js/form-utils.js"></script>
     <script src="js/script.js"></script>
   </body>
 </html>

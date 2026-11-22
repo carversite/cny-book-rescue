@@ -914,6 +914,52 @@ h3 {
   padding: clamp(1.2rem, 3vw, 2rem);
 }
 
+.request-type-fieldset {
+  margin: 0 0 1.35rem;
+  border: 0;
+  padding: 0;
+}
+
+.request-type-fieldset legend {
+  margin-bottom: 0.65rem;
+  color: var(--forest-dark);
+  font-family: "Trebuchet MS", Arial, sans-serif;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.request-type-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.request-type-option {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 54px;
+  margin: 0;
+  border: 1px solid rgba(36, 69, 54, 0.24);
+  border-radius: 12px;
+  background: #fffefa;
+  padding: 0.75rem 0.9rem;
+  cursor: pointer;
+}
+
+.request-type-option:has(input:checked) {
+  border-color: var(--forest);
+  background: rgba(111, 143, 99, 0.12);
+  box-shadow: 0 0 0 3px rgba(36, 69, 54, 0.08);
+}
+
+.request-type-option input {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  accent-color: var(--forest);
+}
+
 .form-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -959,6 +1005,17 @@ textarea:focus {
 .is-invalid {
   border-color: #a33d31;
   background: #fff8f5;
+}
+
+.has-error > label,
+.has-error > legend,
+.checkbox-field.has-error label {
+  color: #8e3027;
+}
+
+.checkbox-field input.is-invalid {
+  outline: 2px solid #a33d31;
+  outline-offset: 2px;
 }
 
 .error-message {
@@ -1020,6 +1077,41 @@ textarea:focus {
   margin: -0.65rem 0 1.1rem 2.65rem;
 }
 
+.form-note-flush {
+  margin: 0 0 1rem;
+}
+
+.service-area-message {
+  margin: 0 0 1rem;
+  border: 1px solid rgba(36, 69, 54, 0.2);
+  border-radius: 12px;
+  background: rgba(111, 143, 99, 0.1);
+  padding: 0.85rem 1rem;
+  color: var(--forest-dark);
+}
+
+.service-area-message.is-outside {
+  border-color: rgba(142, 48, 39, 0.32);
+  background: #fff1ed;
+  color: #8e3027;
+}
+
+.service-area-message button {
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
+  text-decoration: underline;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.minimum-message {
+  color: var(--forest-dark);
+  font-weight: 800;
+}
+
 .privacy-note {
   margin: 1rem 0 1.25rem;
   border: 1px solid rgba(111, 143, 99, 0.28);
@@ -1061,6 +1153,107 @@ textarea:focus {
   cursor: wait;
   opacity: 0.72;
   transform: none;
+}
+
+.donation-dialog {
+  width: min(680px, calc(100% - 2rem));
+  max-height: calc(100vh - 2rem);
+  border: 1px solid rgba(36, 69, 54, 0.24);
+  border-radius: var(--radius);
+  background: var(--cream);
+  color: var(--charcoal);
+  padding: 0;
+  box-shadow: 0 24px 70px rgba(20, 36, 28, 0.32);
+}
+
+.donation-dialog::backdrop {
+  background: rgba(20, 36, 28, 0.72);
+}
+
+.donation-dialog-content {
+  padding: clamp(1.25rem, 4vw, 2rem);
+}
+
+.donation-dialog h2 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.65rem, 4vw, 2.25rem);
+}
+
+.donation-dialog p {
+  margin: 0 0 0.85rem;
+}
+
+.donation-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.35rem;
+}
+
+.share-section {
+  border-top: 1px solid var(--line);
+  background: var(--white);
+  padding: clamp(1.5rem, 4vw, 2.5rem) 0;
+}
+
+.share-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.share-section h2 {
+  margin: 0;
+  font-size: clamp(1.55rem, 3vw, 2.15rem);
+}
+
+.share-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
+
+.share-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-height: 42px;
+  border: 1px solid rgba(36, 69, 54, 0.24);
+  border-radius: 8px;
+  background: #fffefa;
+  color: var(--forest-dark);
+  padding: 0.58rem 0.75rem;
+  font-family: "Trebuchet MS", Arial, sans-serif;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.share-button:hover,
+.share-button:focus-visible {
+  border-color: var(--forest);
+  background: rgba(111, 143, 99, 0.12);
+}
+
+.share-icon {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--forest);
+  color: var(--cream);
+  font-size: 0.78rem;
+  line-height: 1;
+}
+
+.share-status {
+  min-height: 1.35rem;
+  margin: 0.65rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
 }
 
 .site-footer {
@@ -1112,6 +1305,15 @@ textarea:focus {
 
   .contact-intro {
     position: static;
+  }
+
+  .share-inner {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .share-controls {
+    justify-content: flex-start;
   }
 
   .steps-grid,
@@ -1186,6 +1388,25 @@ textarea:focus {
   .journey-grid,
   .form-row {
     grid-template-columns: 1fr;
+  }
+
+  .request-type-options {
+    grid-template-columns: 1fr;
+  }
+
+  .donation-dialog-actions,
+  .donation-dialog-actions .button {
+    width: 100%;
+  }
+
+  .share-controls {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .share-button {
+    justify-content: center;
   }
 
   .journey-flow {
