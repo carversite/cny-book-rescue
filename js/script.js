@@ -166,6 +166,7 @@ if (pickupForm && formUtils) {
   const pickupPolicy = document.querySelector(".pickup-policy-note");
   const contactTitle = document.querySelector("#contact-title");
   const contactIntroText = document.querySelector(".contact-intro > p:last-child");
+  const pickupIntro = contactIntroText.cloneNode(true);
   const comments = pickupForm.elements.comments;
   const commentsLabel = document.querySelector("#comments-label");
   const privacyNote = pickupForm.querySelector(".privacy-note");
@@ -251,9 +252,11 @@ if (pickupForm && formUtils) {
       : "How can CNY Book Rescue help?";
     submitButton.textContent = isPickup ? "Submit Pickup Request" : "Send Message";
     contactTitle.textContent = isPickup ? "Request a Book Pickup" : "Contact CNY Book Rescue";
-    contactIntroText.textContent = isPickup
-      ? "Tell us a little about your books and we'll contact you to discuss free at-home pickup options."
-      : "Send us your question and we'll follow up by email.";
+    if (isPickup) {
+      contactIntroText.replaceChildren(...pickupIntro.cloneNode(true).childNodes);
+    } else {
+      contactIntroText.textContent = "Send us your question and we'll follow up by email.";
+    }
     privacyNote.textContent = isPickup
       ? "Information submitted through this form is used to respond to your pickup request, coordinate service, and maintain internal records related to items received by CNY Book Rescue. We do not sell your contact information."
       : "Information submitted through this form is used to respond to your question. We do not sell your contact information.";
