@@ -15,6 +15,7 @@
   --announcement-height: 38px;
   --nav-height: 76px;
   --header-height: calc(var(--announcement-height) + var(--nav-height));
+  --action-space: 1.75rem;
 }
 
 * {
@@ -251,7 +252,7 @@ h2,
 h3 {
   margin: 0;
   color: var(--forest-dark);
-  line-height: 1.08;
+  line-height: 1.16;
   letter-spacing: 0;
 }
 
@@ -288,6 +289,29 @@ h3 {
   text-decoration: none;
   cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+:where(.button, .share-button) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.35;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+:is(h1, h2, h3, h4, h5, h6, p) + :is(.button, .button-row, p:has(> .button)) {
+  margin-block-start: var(--action-space);
+}
+
+.hero-copy + :is(.button, .button-row) {
+  margin-block-start: 0;
 }
 
 .button:hover,
@@ -454,6 +478,10 @@ h3 {
 
 .flow p + p {
   margin-top: 1rem;
+}
+
+:is(.button, .button-row, p:has(> .button)) + :is(p, small) {
+  margin-block-start: var(--action-space);
 }
 
 .intro-section,
@@ -1113,7 +1141,7 @@ textarea:focus {
 }
 
 .privacy-note {
-  margin: 1rem 0 1.25rem;
+  margin: 1rem 0 var(--action-space);
   border: 1px solid rgba(111, 143, 99, 0.28);
   border-radius: 12px;
   background: rgba(111, 143, 99, 0.1);
@@ -1187,7 +1215,7 @@ textarea:focus {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin-top: 1.35rem;
+  margin-top: var(--action-space);
 }
 
 .share-section {
@@ -1200,7 +1228,7 @@ textarea:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.25rem;
+  gap: var(--action-space);
 }
 
 .share-section h2 {
@@ -1212,7 +1240,8 @@ textarea:focus {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 0.55rem;
+  max-inline-size: 100%;
+  gap: 0.75rem;
 }
 
 .share-button {
@@ -1241,6 +1270,7 @@ textarea:focus {
   display: inline-grid;
   width: 22px;
   height: 22px;
+  flex: 0 0 22px;
   place-items: center;
   border-radius: 50%;
   background: var(--forest);
@@ -1251,7 +1281,7 @@ textarea:focus {
 
 .share-status {
   min-height: 1.35rem;
-  margin: 0.65rem 0 0;
+  margin: 1.25rem 0 0;
   color: var(--muted);
   font-size: 0.92rem;
 }
@@ -1356,6 +1386,7 @@ textarea:focus {
 
 @media (max-width: 760px) {
   :root {
+    --action-space: 1.5rem;
     --announcement-height: 54px;
     --nav-height: 68px;
   }
