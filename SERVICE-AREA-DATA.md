@@ -19,6 +19,8 @@ The result contains 257 unique ZIP codes. County lists intentionally overlap. Th
 
 For a ZIP that crosses county boundaries, the form requires the visitor to confirm the physical pickup county. Only supported counties associated with that ZIP are offered. If the pickup is in another county sharing the ZIP, the visitor is directed to use the general inquiry form.
 
+Sherburne is a ZIP-specific exception: the Chenango County side of 13460 is eligible with a 50-item minimum. The Madison County side keeps its 25-item minimum. No other Chenango County ZIPs are enabled.
+
 ## Limitations
 
 ZIP codes are postal delivery constructs rather than exact municipal or county boundaries. This static GitHub Pages site has no server-side geocoder or backend validation. Client-side validation improves ordinary form accuracy but cannot prevent deliberately altered or automated requests. The submitted county and ZIP remain subject to manual review before scheduling.

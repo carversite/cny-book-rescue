@@ -37,6 +37,18 @@ test("ZIP formatting and out-of-area checks are distinct", () => {
   assert.equal(utils.normalizeFiveDigitZip("13a210-9999"), "13210");
 });
 
+test("Sherburne ZIP supports Chenango without extending countywide", () => {
+  const unresolved = utils.getLocationStatus("13460", "", zipIndex);
+  assert.equal(unresolved.status, "county_unresolved");
+  assert.deepEqual(unresolved.serviceCounties, ["Chenango", "Madison"]);
+  assert.equal(utils.getLocationStatus("13460", "Chenango", zipIndex).minimum, 50);
+  assert.equal(utils.getLocationStatus("13460", "Madison", zipIndex).minimum, 25);
+  assert.equal(utils.getLocationStatus("13461", "", zipIndex).county, "Oneida");
+  assert.equal(utils.getLocationStatus("13461", "", zipIndex).minimum, 25);
+  assert.equal(utils.getLocationStatus("13332", "Chenango", zipIndex).status, "county_unresolved");
+  assert.deepEqual(data.countyZipCodes.Chenango, ["13460"]);
+});
+
 test("quantity minimum logic rejects the 25-49 band for a 50-item county", () => {
   assert.equal(utils.quantityMeetsMinimum("25-49", 25), true);
   assert.equal(utils.quantityMeetsMinimum("25-49", 50), false);

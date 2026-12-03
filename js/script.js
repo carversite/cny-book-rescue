@@ -12,6 +12,26 @@ const formUtils = window.CNYFormUtils;
 
 if (currentYear) currentYear.textContent = new Date().getFullYear();
 
+document.querySelectorAll(".service-area-groups ul[id]").forEach((list) => {
+  const extraTowns = Array.from(list.children).slice(8);
+  if (!extraTowns.length) return;
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "service-area-toggle";
+  button.setAttribute("aria-controls", list.id);
+
+  function setExpanded(isExpanded) {
+    extraTowns.forEach((town) => { town.hidden = !isExpanded; });
+    button.setAttribute("aria-expanded", String(isExpanded));
+    button.textContent = isExpanded ? "\u2212 Show fewer" : "+ Show all communities";
+  }
+
+  setExpanded(false);
+  button.addEventListener("click", () => setExpanded(button.getAttribute("aria-expanded") !== "true"));
+  list.after(button);
+});
+
 function trackEvent(eventName, parameters = {}) {
   if (typeof window.gtag === "function") window.gtag("event", eventName, parameters);
 }
