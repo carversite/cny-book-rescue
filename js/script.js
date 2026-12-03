@@ -168,6 +168,7 @@ if (pickupForm && formUtils) {
   const contactIntroText = document.querySelector(".contact-intro > p:last-child");
   const pickupIntro = contactIntroText.cloneNode(true);
   const comments = pickupForm.elements.comments;
+  const pickupPlaceholder = comments.placeholder;
   const commentsLabel = document.querySelector("#comments-label");
   const privacyNote = pickupForm.querySelector(".privacy-note");
   const zipCode = pickupForm.elements.zipCode;
@@ -248,7 +249,7 @@ if (pickupForm && formUtils) {
     comments.required = !isPickup;
     commentsLabel.innerHTML = isPickup ? "Additional Information" : "Message <span aria-hidden='true'>*</span>";
     comments.placeholder = isPickup
-      ? "Tell us approximately what types of books, media, video games, or other items you have, whether they are boxed or shelved, and any additional details that may help us plan the pickup."
+      ? pickupPlaceholder
       : "How can CNY Book Rescue help?";
     submitButton.textContent = isPickup ? "Submit Pickup Request" : "Send Message";
     contactTitle.textContent = isPickup ? "Request a Book Pickup" : "Contact CNY Book Rescue";
