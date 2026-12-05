@@ -191,12 +191,14 @@ if (pickupForm && formUtils) {
   const pickupPlaceholder = comments.placeholder;
   const commentsLabel = document.querySelector("#comments-label");
   const privacyNote = pickupForm.querySelector(".privacy-note");
+  const cityTown = pickupForm.elements.cityTown;
   const zipCode = pickupForm.elements.zipCode;
   const pickupCounty = pickupForm.elements.pickupCounty;
   const pickupCountyField = document.querySelector("#pickupCountyField");
   const serviceAreaMessage = document.querySelector("#service-area-message");
   const minimumMessage = document.querySelector("#minimum-message");
   const bookEstimate = pickupForm.elements.bookEstimate;
+  const boxEstimate = pickupForm.elements.boxEstimate;
   const submitButton = pickupForm.querySelector("button[type='submit']");
   const donationDialog = document.querySelector("#donation-confirmation-dialog");
   const confirmDonation = document.querySelector("#confirm-donation");
@@ -214,6 +216,7 @@ if (pickupForm && formUtils) {
     })
     .then((data) => {
       zipIndex = formUtils.buildZipIndex(data);
+      if (getRequestType() === "pickup" && (zipCode.value || cityTown.value)) updateLocationFeedback();
       return zipIndex;
     })
     .catch((error) => {
@@ -284,6 +287,7 @@ if (pickupForm && formUtils) {
     successMessage.hidden = true;
     clearAllErrors();
     syncAuthorityRelationship();
+    if (isPickup) updateLocationFeedback();
   }
 
   function setCountyOptions(serviceCounties) {
@@ -325,13 +329,22 @@ if (pickupForm && formUtils) {
     minimumMessage.hidden = true;
     serviceAreaMessage.hidden = true;
     serviceAreaMessage.classList.remove("is-outside");
-    if (!zipIndex) {
+    const isIthaca = formUtils.isIthacaPickup(zipCode.value, cityTown.value);
+    bookEstimate.closest(".field").hidden = isIthaca;
+    bookEstimate.disabled = isIthaca;
+    bookEstimate.required = !isIthaca;
+    boxEstimate.closest(".field").hidden = !isIthaca;
+    boxEstimate.disabled = !isIthaca;
+    boxEstimate.required = isIthaca;
+    setFieldError(isIthaca ? bookEstimate : boxEstimate, "");
+
+    if (!zipIndex && !isIthaca) {
       hideCountySelector();
       if (showErrors) setFieldError(zipCode, "Service area validation is temporarily unavailable. Please select Ask a Question or try again later.");
       return { status: zipDataLoadError ? "data_unavailable" : "data_loading" };
     }
 
-    const result = formUtils.getLocationStatus(zipCode.value, pickupCounty.value, zipIndex);
+    const result = formUtils.getLocationStatus(zipCode.value, pickupCounty.value, zipIndex, cityTown.value);
     if (result.status === "invalid_format") {
       hideCountySelector();
       if (showErrors || zipCode.value.length === 5) setFieldError(zipCode, "Please enter a valid 5-digit ZIP code.");
@@ -355,14 +368,16 @@ if (pickupForm && formUtils) {
       return result;
     }
 
-    if (result.allCounties.length > 1) {
+    if (result.allCounties?.length > 1) {
       setCountyOptions(result.serviceCounties);
     } else {
       hideCountySelector();
     }
     currentLocation = result;
-    minimumMessage.textContent = `Minimum for your pickup location: ${result.minimum} items.`;
-    minimumMessage.hidden = false;
+    if (result.unit !== "boxes") {
+      minimumMessage.textContent = `Minimum for your pickup location: ${result.minimum} items.`;
+      minimumMessage.hidden = false;
+    }
     return result;
   }
 
@@ -404,7 +419,15 @@ if (pickupForm && formUtils) {
     if (locationResult.status === "county_unresolved") rememberReason("county_unresolved");
     if (["data_unavailable", "data_loading"].includes(locationResult.status)) rememberReason("service_area_data_unavailable");
 
-    if (!bookEstimate.value) {
+    if (!boxEstimate.disabled) {
+      if (!boxEstimate.value) {
+        setFieldError(boxEstimate, "Please enter an estimated number of boxes.");
+        rememberReason("required_field_missing");
+      } else if (locationResult.status === "valid" && !formUtils.boxCountMeetsMinimum(boxEstimate.value, locationResult.minimum)) {
+        setFieldError(boxEstimate, `Please enter a whole number of at least ${locationResult.minimum} boxes for this pickup location.`);
+        rememberReason("quantity_below_minimum");
+      } else setFieldError(boxEstimate, "");
+    } else if (!bookEstimate.value) {
       setFieldError(bookEstimate, "Please select an estimated quantity.");
       rememberReason("required_field_missing");
     } else if (locationResult.status === "valid" && !formUtils.quantityMeetsMinimum(bookEstimate.value, locationResult.minimum)) {
@@ -470,8 +493,10 @@ if (pickupForm && formUtils) {
       "Pickup State": String(formData.get("pickupState") || "").trim(),
       "Pickup ZIP Code": String(formData.get("zipCode") || "").trim(),
       "Pickup County": currentLocation?.county || String(formData.get("pickupCounty") || "").trim(),
-      "Applicable Minimum": `${currentLocation?.minimum || "Unknown"} items`,
-      "Estimated Number of Books & Media": estimateLabels[String(formData.get("bookEstimate") || "")] || "Not provided",
+      "Applicable Minimum": `${currentLocation?.minimum || "Unknown"} ${currentLocation?.unit || "items"}`,
+      ...(currentLocation?.unit === "boxes"
+        ? { "Estimated Number of Boxes": String(formData.get("boxEstimate") || "") }
+        : { "Estimated Number of Books & Media": estimateLabels[String(formData.get("bookEstimate") || "")] || "Not provided" }),
       "Large Collection": checkboxValue("largeCollection"),
       "Unwanted Clothing Pickup": checkboxValue("clothingPickup"),
       "Additional Information": messageText || "Not provided",
@@ -545,6 +570,7 @@ if (pickupForm && formUtils) {
   });
   pickupForm.elements.email.addEventListener("blur", validateEmail);
   comments.addEventListener("blur", () => { if (getRequestType() === "inquiry") validateRequiredText(comments, "Please enter your message."); });
+  cityTown.addEventListener("input", () => updateLocationFeedback());
   zipCode.addEventListener("input", () => {
     zipCode.value = formUtils.normalizeFiveDigitZip(zipCode.value);
     updateLocationFeedback(false);
@@ -557,7 +583,7 @@ if (pickupForm && formUtils) {
     }
   });
   bookEstimate.addEventListener("change", () => {
-    if (currentLocation && !formUtils.quantityMeetsMinimum(bookEstimate.value, currentLocation.minimum)) {
+    if (!bookEstimate.disabled && currentLocation && !formUtils.quantityMeetsMinimum(bookEstimate.value, currentLocation.minimum)) {
       setFieldError(bookEstimate, `Please select an estimate of at least ${currentLocation.minimum} items for this pickup location.`);
     }
   });
@@ -575,7 +601,7 @@ if (pickupForm && formUtils) {
     event.preventDefault();
     successMessage.hidden = true;
     errorMessage.hidden = true;
-    if (!zipIndex && !zipDataLoadError && getRequestType() === "pickup") await zipDataPromise;
+    if (!zipIndex && !zipDataLoadError && getRequestType() === "pickup" && !formUtils.isIthacaPickup(zipCode.value, cityTown.value)) await zipDataPromise;
     const validation = validateForm();
     if (!validation.valid) {
       showValidationSummary(validation.reason);

@@ -55,6 +55,25 @@ test("quantity minimum logic rejects the 25-49 band for a 50-item county", () =>
   assert.equal(utils.quantityMeetsMinimum("50-100", 50), true);
 });
 
+test("Ithaca ZIPs and the normalized pickup city use a five-box minimum", () => {
+  const expected = { status: "valid", minimum: 5, unit: "boxes" };
+  for (const zip of ["14850", "14851", "14852", "14853"]) {
+    assert.deepEqual(utils.getLocationStatus(zip, "", null), expected);
+  }
+  assert.deepEqual(utils.getLocationStatus("99999", "", zipIndex, " iTHaCa "), expected);
+  assert.equal(utils.getLocationStatus("99999", "", zipIndex, "Ithaca Falls").status, "outside_service_area");
+  assert.equal(utils.getLocationStatus("1485", "", zipIndex, "Ithaca").status, "invalid_format");
+  assert.equal(utils.getLocationStatus("14882", "Cayuga", zipIndex, "Lansing").minimum, 50);
+  assert.equal(utils.getLocationStatus("13210", "", zipIndex, "Syracuse").minimum, 25);
+});
+
+test("Ithaca minimum accepts only whole box counts of five or more", () => {
+  for (const count of ["", "0", "4", "4.5", "5.5", "5e1", "-5"]) {
+    assert.equal(utils.boxCountMeetsMinimum(count, 5), false);
+  }
+  for (const count of ["5", "6", "50"]) assert.equal(utils.boxCountMeetsMinimum(count, 5), true);
+});
+
 test("practical email validation accepts normal addresses and rejects malformed ones", () => {
   assert.equal(utils.isPracticalEmail("reader@example.com"), true);
   assert.equal(utils.isPracticalEmail("first.last+pickup@sub.example.org"), true);

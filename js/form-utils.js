@@ -9,6 +9,9 @@
 })(typeof window !== "undefined" ? window : globalThis, function () {
   "use strict";
 
+  const ithacaZipCodes = new Set(["14850", "14851", "14852", "14853"]);
+  const ithacaBoxMinimum = 5;
+
   function isPracticalEmail(value) {
     const email = String(value || "").trim();
 
@@ -73,9 +76,17 @@
     return index;
   }
 
-  function getLocationStatus(zipCode, selectedCounty, zipIndex) {
+  function isIthacaPickup(zipCode, city) {
+    return ithacaZipCodes.has(String(zipCode || "")) || String(city || "").trim().toLowerCase() === "ithaca";
+  }
+
+  function getLocationStatus(zipCode, selectedCounty, zipIndex, city) {
     if (!/^\d{5}$/.test(String(zipCode || ""))) {
       return { status: "invalid_format" };
+    }
+
+    if (isIthacaPickup(zipCode, city)) {
+      return { status: "valid", minimum: ithacaBoxMinimum, unit: "boxes" };
     }
 
     const entry = zipIndex[String(zipCode)];
@@ -124,9 +135,15 @@
     return Boolean(lowerBounds[value] && lowerBounds[value] >= Number(minimum));
   }
 
+  function boxCountMeetsMinimum(value, minimum) {
+    return /^\d+$/.test(String(value || "")) && Number.isSafeInteger(Number(value)) && Number(value) >= minimum;
+  }
+
   return {
+    boxCountMeetsMinimum,
     buildZipIndex,
     getLocationStatus,
+    isIthacaPickup,
     isPracticalEmail,
     normalizeFiveDigitZip,
     quantityMeetsMinimum

@@ -1312,7 +1312,7 @@
                 <div class="service-area-message" id="service-area-message" aria-live="polite" hidden></div>
               </section>
 
-              <div class="field">
+              <div class="field" id="bookEstimateField">
                 <label for="bookEstimate">Estimated Number of Books &amp; Media <span aria-hidden="true">*</span></label>
                 <select id="bookEstimate" name="bookEstimate" required>
                   <option value="">Select an estimate</option>
@@ -1326,6 +1326,14 @@
                 <p class="field-hint minimum-message" id="minimum-message" aria-live="polite" hidden></p>
                 <p class="field-hint">Meeting the minimum does not guarantee pickup acceptance or scheduling.</p>
                 <p class="error-message" id="bookEstimate-error"></p>
+              </div>
+
+              <div class="field" id="boxEstimateField" hidden>
+                <label for="boxEstimate">Estimated Number of Boxes <span aria-hidden="true">*</span></label>
+                <input id="boxEstimate" name="boxEstimate" type="number" inputmode="numeric" min="5" step="1" aria-describedby="boxEstimate-hint" data-hint-id="boxEstimate-hint" disabled>
+                <p class="field-hint" id="boxEstimate-hint">Pickups in the Ithaca area require a minimum of 5 boxes.</p>
+                <p class="field-hint">Meeting the minimum does not guarantee pickup acceptance or scheduling.</p>
+                <p class="error-message" id="boxEstimate-error"></p>
               </div>
 
               <div class="checkbox-field">
