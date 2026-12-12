@@ -103,6 +103,8 @@ function addSocialSharing() {
 
   const status = section.querySelector(".share-status");
   const pageUrl = getCanonicalUrl();
+  const trackedPageUrl = pageUrl.split(/[?#]/)[0];
+  const facebookShareUrl = (url) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
   const pageTitle = document.title;
   const shareText = document.querySelector("meta[name='description']")?.content || "Learn about free book and media pickup from CNY Book Rescue.";
 
@@ -112,22 +114,23 @@ function addSocialSharing() {
       status.textContent = "";
       try {
         if (platform === "facebook") {
-          const popup = window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}`, "facebook-share", "width=720,height=620,noopener,noreferrer");
+          trackEvent("social_share_click", { platform, link_url: facebookShareUrl(trackedPageUrl) });
+          const popup = window.open(facebookShareUrl(pageUrl), "facebook-share", "width=720,height=620,noopener,noreferrer");
           if (!popup) throw new Error("The Facebook sharing window was blocked.");
-          trackEvent("social_share_click", { share_platform: "facebook", page_path: window.location.pathname, share_method: "direct" });
           return;
         }
         if (platform === "email") {
           const subject = encodeURIComponent(`${pageTitle} | CNY Book Rescue`);
           const body = encodeURIComponent(`${shareText}\n\n${pageUrl}`);
-          trackEvent("social_share_click", { share_platform: "email", page_path: window.location.pathname, share_method: "direct" });
+          const trackedBody = encodeURIComponent(`${shareText}\n\n${trackedPageUrl}`);
+          trackEvent("social_share_click", { platform, link_url: `mailto:?subject=${subject}&body=${trackedBody}` });
           window.location.href = `mailto:?subject=${subject}&body=${body}`;
           return;
         }
         if (platform === "native_share" && navigator.share) {
           await navigator.share({ title: pageTitle, text: shareText, url: pageUrl });
           status.textContent = "The share menu was completed.";
-          trackEvent("social_share_click", { share_platform: "native_share", page_path: window.location.pathname, share_method: "native" });
+          trackEvent("social_share_click", { platform, link_url: trackedPageUrl });
           return;
         }
 
@@ -139,7 +142,7 @@ function addSocialSharing() {
             : platform === "native_share"
               ? "Sharing is not available in this browser, so the link was copied."
               : "Link copied to your clipboard.";
-        trackEvent("social_share_click", { share_platform: platform, page_path: window.location.pathname, share_method: "fallback" });
+        trackEvent("social_share_click", { platform, link_url: trackedPageUrl });
       } catch (error) {
         if (error?.name === "AbortError") {
           status.textContent = "Sharing was canceled.";
@@ -532,7 +535,11 @@ if (pickupForm && formUtils) {
     errorMessage.hidden = true;
     try {
       const requestType = getRequestType();
-      await sendPayload(buildPayload(agreement));
+      const payload = buildPayload(agreement);
+      const result = await sendPayload(payload);
+      if (requestType === "pickup" && !payload._honey && (result?.success === true || result?.success === "true")) {
+        trackEvent("generate_lead", { page_location: `${window.location.origin}${window.location.pathname}` });
+      }
       trackEvent(requestType === "pickup" ? "pickup_request_submit" : "general_inquiry_submit", { form_type: requestType, page_path: window.location.pathname });
       if (donationDialog.open) donationDialog.close();
       pickupForm.reset();
