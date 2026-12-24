@@ -1220,17 +1220,16 @@
               <p>Standard pickups within our normal service area are free. Exceptionally large pickups or pickups outside our normal service area that require additional travel, equipment rentals, or additional labor may require a <span class="keep-word">cost-recovery</span> fee. Any such cost will be discussed and agreed upon before the pickup is scheduled.</p>
             </aside>
 
-            <form class="pickup-form" id="pickup-form" action="https://formsubmit.co/ajax/cnybookrescue@gmail.com" method="POST" novalidate>
+            <form class="pickup-form" id="pickup-form" action="https://api.web3forms.com/submit" method="POST" novalidate>
               <div class="form-status" id="form-success" role="status" aria-live="polite" hidden></div>
             <div class="form-status form-status-error" id="form-error" role="alert" hidden>
               Something went wrong while sending your request. Please try again in a moment.
             </div>
 
-            <input type="hidden" name="_subject" value="New CNY Book Rescue pickup request">
-            <input type="hidden" name="_template" value="table">
+            <input type="hidden" name="access_key" value="33f2e6ca-177d-4971-bb22-6ff0928e045a">
             <div class="honeypot-field" aria-hidden="true">
               <label for="website">Website</label>
-              <input id="website" name="_honey" type="text" tabindex="-1" autocomplete="off">
+              <input id="website" name="botcheck" type="checkbox" tabindex="-1" autocomplete="off">
             </div>
 
             <fieldset class="request-type-fieldset">
@@ -1451,7 +1450,7 @@
       </div>
     </footer>
 
-    <script src="js/form-utils.js?v=formsubmit-deadline"></script>
-    <script src="js/script.js?v=formsubmit-deadline"></script>
+    <script src="js/form-utils.js?v=web3forms"></script>
+    <script src="js/script.js?v=web3forms"></script>
   </body>
 </html>

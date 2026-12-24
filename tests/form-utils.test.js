@@ -6,7 +6,8 @@ const utils = require("../js/form-utils.js");
 
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "service-area-zips.json"), "utf8"));
 const zipIndex = utils.buildZipIndex(data);
-const formEndpoint = "https://example.invalid/ajax/recipient";
+const formEndpoint = "https://api.web3forms.com/submit";
+const testPayload = { access_key: "test-only" };
 
 test("service-area data contains 257 unique ZIP codes", () => {
   assert.equal(Object.keys(zipIndex).length, 257);
@@ -84,16 +85,13 @@ test("practical email validation accepts normal addresses and rejects malformed 
   assert.equal(utils.isPracticalEmail("reader@-example.com"), false);
 });
 
-test("FormSubmit keeps the AJAX JSON request and accepts explicit success", async (t) => {
-  const payload = { name: "Test Donor", "Estimated Number of Boxes": "5" };
-  let success = true;
+test("Web3Forms receives the access key, subject and every payload field via AJAX", async (t) => {
+  const payload = { ...testPayload, subject: "Test pickup", name: "Test Donor", "Estimated Number of Boxes": "5" };
   const fetch = t.mock.method(globalThis, "fetch", async () => ({
-    ok: true, json: async () => ({ success })
+    ok: true, json: async () => ({ success: true })
   }));
-  await utils.submitToFormSubmit(formEndpoint, payload);
-  success = "true";
-  await utils.submitToFormSubmit(formEndpoint, payload);
-  assert.equal(fetch.mock.calls.length, 2);
+  await utils.submitToWeb3Forms(formEndpoint, payload);
+  assert.equal(fetch.mock.calls.length, 1);
   for (const { arguments: [url, options] } of fetch.mock.calls) {
     assert.equal(url, formEndpoint);
     assert.equal(options.method, "POST");
@@ -103,30 +101,30 @@ test("FormSubmit keeps the AJAX JSON request and accepts explicit success", asyn
   }
 });
 
-test("FormSubmit rejects explicit refusal, HTTP errors and unreadable responses", async (t) => {
+test("Web3Forms rejects explicit refusal, HTTP errors and unreadable responses", async (t) => {
   let response;
   t.mock.method(globalThis, "fetch", async () => response);
-  for (const success of [false, "false"]) {
-    response = { ok: true, json: async () => ({ success, message: "Request refused." }) };
-    await assert.rejects(utils.submitToFormSubmit(formEndpoint, {}), /Request refused/);
-  }
+  response = { ok: false, json: async () => ({ success: false, body: { message: "Request refused." } }) };
+  await assert.rejects(utils.submitToWeb3Forms(formEndpoint, testPayload), /Request refused/);
   response = { ok: false, json: async () => ({ success: true }) };
-  await assert.rejects(utils.submitToFormSubmit(formEndpoint, {}), /Something went wrong/);
+  await assert.rejects(utils.submitToWeb3Forms(formEndpoint, testPayload), /Something went wrong/);
+  response = { ok: true, json: async () => ({ success: "true" }) };
+  await assert.rejects(utils.submitToWeb3Forms(formEndpoint, testPayload), /Something went wrong/);
   response = { ok: true, json: async () => { throw new SyntaxError("Not JSON"); } };
-  await assert.rejects(utils.submitToFormSubmit(formEndpoint, {}), /Something went wrong/);
+  await assert.rejects(utils.submitToWeb3Forms(formEndpoint, testPayload), /Something went wrong/);
 });
 
-test("FormSubmit times out once whether the response or its body stalls", async (t) => {
+test("Web3Forms times out once whether the response or its body stalls", async (t) => {
   const stall = () => new Promise(() => {});
   let waitForHeaders = true;
   const fetch = t.mock.method(globalThis, "fetch", async () => waitForHeaders ? stall() : { ok: true, json: stall });
   const timeout = {
-    name: "FormSubmitTimeoutError",
-    message: "Your request is most likely in. If you don't hear back soon, give us a text."
+    name: "Web3FormsTimeoutError",
+    message: "Your request is most likely in. If you don't hear back soon, give us a call or text."
   };
-  await assert.rejects(utils.submitToFormSubmit(formEndpoint, {}, 15), timeout);
+  await assert.rejects(utils.submitToWeb3Forms(formEndpoint, testPayload, 15), timeout);
   waitForHeaders = false;
-  await assert.rejects(utils.submitToFormSubmit(formEndpoint, {}, 15), timeout);
+  await assert.rejects(utils.submitToWeb3Forms(formEndpoint, testPayload, 15), timeout);
   assert.equal(fetch.mock.calls.length, 2);
   assert.ok(fetch.mock.calls.every(({ arguments: [, options] }) => options.signal.aborted));
 });

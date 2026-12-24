@@ -64,7 +64,7 @@ Each report includes the required disclaimer:
 
 ### CSV Import
 
-Use the Import tab to import website/FormSubmit exports or compatible CSV files. The import supports source/contact details, pickup details, ownership confirmation, third-party authority, and clothing pickup flags.
+Use the Import tab to import compatible CSV files of website submissions. The import supports source/contact details, pickup details, ownership confirmation, third-party authority, and clothing pickup flags.
 
 Use "Save CSV Template" from the Import tab to generate the current expected header.
 

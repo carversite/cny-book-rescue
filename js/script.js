@@ -475,9 +475,9 @@ if (pickupForm && formUtils) {
     const messageText = String(formData.get("comments") || "").trim();
     const requestType = getRequestType();
     const common = {
-      _subject: requestType === "pickup" ? "[CNY Book Rescue — Pickup Request] New request" : "[CNY Book Rescue — General Inquiry] New message",
-      _template: "table",
-      _honey: String(formData.get("_honey") || "").trim(),
+      access_key: formData.get("access_key"),
+      subject: requestType === "pickup" ? "[CNY Book Rescue — Pickup Request] New request" : "[CNY Book Rescue — General Inquiry] New message",
+      ...(formData.has("botcheck") ? { botcheck: true } : {}),
       submission_type: requestType,
       name: `${firstName} ${lastName}`,
       email,
@@ -528,9 +528,9 @@ if (pickupForm && formUtils) {
     try {
       const requestType = getRequestType();
       const payload = buildPayload(agreement);
-      await formUtils.submitToFormSubmit(pickupForm.getAttribute("action"), payload);
+      await formUtils.submitToWeb3Forms(pickupForm.getAttribute("action"), payload);
       try {
-        if (requestType === "pickup" && !payload._honey) {
+        if (requestType === "pickup" && !payload.botcheck) {
           trackEvent("generate_lead", { page_location: `${window.location.origin}${window.location.pathname}` });
         }
         trackEvent(requestType === "pickup" ? "pickup_request_submit" : "general_inquiry_submit", { form_type: requestType, page_path: window.location.pathname });
@@ -553,7 +553,7 @@ if (pickupForm && formUtils) {
     } catch (error) {
       console.warn(error);
       if (donationDialog.open) donationDialog.close();
-      const notice = error?.name === "FormSubmitTimeoutError" ? successMessage : errorMessage;
+      const notice = error?.name === "Web3FormsTimeoutError" ? successMessage : errorMessage;
       notice.textContent = error?.message || "Something went wrong while sending your request. Please try again in a moment.";
       notice.hidden = false;
       notice.scrollIntoView({ behavior: "smooth", block: "center" });

@@ -139,14 +139,14 @@
     return /^\d+$/.test(String(value || "")) && Number.isSafeInteger(Number(value)) && Number(value) >= minimum;
   }
 
-  async function submitToFormSubmit(endpoint, payload, timeoutMs = 10000) {
-    if (!endpoint) throw new Error("The form submission service is not configured.");
+  async function submitToWeb3Forms(endpoint, payload, timeoutMs = 10000) {
+    if (!endpoint || !payload.access_key) throw new Error("The form submission service is not configured.");
     const controller = new AbortController();
     let timer;
     const deadline = new Promise((_, reject) => {
       timer = setTimeout(() => {
-        const error = new Error("Your request is most likely in. If you don't hear back soon, give us a text.");
-        error.name = "FormSubmitTimeoutError";
+        const error = new Error("Your request is most likely in. If you don't hear back soon, give us a call or text.");
+        error.name = "Web3FormsTimeoutError";
         reject(error);
         controller.abort();
       }, timeoutMs);
@@ -160,8 +160,8 @@
       });
       let data;
       try { data = await response.json(); } catch { data = null; }
-      if (!response.ok || (data?.success !== true && data?.success !== "true")) {
-        throw new Error(data?.message || "Something went wrong while sending your request. Please try again in a moment.");
+      if (!response.ok || data?.success !== true) {
+        throw new Error(data?.message || data?.body?.message || "Something went wrong while sending your request. Please try again in a moment.");
       }
     }
     try {
@@ -179,6 +179,6 @@
     isPracticalEmail,
     normalizeFiveDigitZip,
     quantityMeetsMinimum,
-    submitToFormSubmit
+    submitToWeb3Forms
   };
 });
