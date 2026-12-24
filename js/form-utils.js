@@ -139,6 +139,38 @@
     return /^\d+$/.test(String(value || "")) && Number.isSafeInteger(Number(value)) && Number(value) >= minimum;
   }
 
+  async function submitToFormSubmit(endpoint, payload, timeoutMs = 10000) {
+    if (!endpoint) throw new Error("The form submission service is not configured.");
+    const controller = new AbortController();
+    let timer;
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        const error = new Error("Your request is most likely in. If you don't hear back soon, give us a text.");
+        error.name = "FormSubmitTimeoutError";
+        reject(error);
+        controller.abort();
+      }, timeoutMs);
+    });
+    async function send() {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+      let data;
+      try { data = await response.json(); } catch { data = null; }
+      if (!response.ok || (data?.success !== true && data?.success !== "true")) {
+        throw new Error(data?.message || "Something went wrong while sending your request. Please try again in a moment.");
+      }
+    }
+    try {
+      await Promise.race([send(), deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   return {
     boxCountMeetsMinimum,
     buildZipIndex,
@@ -146,6 +178,7 @@
     isIthacaPickup,
     isPracticalEmail,
     normalizeFiveDigitZip,
-    quantityMeetsMinimum
+    quantityMeetsMinimum,
+    submitToFormSubmit
   };
 });

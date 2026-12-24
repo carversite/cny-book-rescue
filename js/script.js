@@ -515,32 +515,28 @@ if (pickupForm && formUtils) {
     return { ...common, message, ...pickupDetails };
   }
 
-  async function sendPayload(payload) {
-    const endpoint = pickupForm.getAttribute("action");
-    if (!endpoint) throw new Error("The form submission service is not configured.");
-    const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(payload) });
-    let data = {};
-    try { data = await response.json(); } catch { data = {}; }
-    if (!response.ok || data.success === false) throw new Error(data.message || "Something went wrong while sending your request. Please try again in a moment.");
-    return data;
-  }
-
   async function performSubmission(agreement = null) {
     if (isSubmitting) return;
     isSubmitting = true;
     const originalButtonText = submitButton.textContent;
+    const originalConfirmText = confirmDonation.textContent;
     submitButton.disabled = true;
     confirmDonation.disabled = true;
     submitButton.textContent = "Sending...";
+    confirmDonation.textContent = "Sending...";
     errorMessage.hidden = true;
     try {
       const requestType = getRequestType();
       const payload = buildPayload(agreement);
-      const result = await sendPayload(payload);
-      if (requestType === "pickup" && !payload._honey && (result?.success === true || result?.success === "true")) {
-        trackEvent("generate_lead", { page_location: `${window.location.origin}${window.location.pathname}` });
+      await formUtils.submitToFormSubmit(pickupForm.getAttribute("action"), payload);
+      try {
+        if (requestType === "pickup" && !payload._honey) {
+          trackEvent("generate_lead", { page_location: `${window.location.origin}${window.location.pathname}` });
+        }
+        trackEvent(requestType === "pickup" ? "pickup_request_submit" : "general_inquiry_submit", { form_type: requestType, page_path: window.location.pathname });
+      } catch (error) {
+        console.warn("Submission analytics unavailable.", error);
       }
-      trackEvent(requestType === "pickup" ? "pickup_request_submit" : "general_inquiry_submit", { form_type: requestType, page_path: window.location.pathname });
       if (donationDialog.open) donationDialog.close();
       pickupForm.reset();
       pickupForm.elements.requestType.value = "pickup";
@@ -557,14 +553,16 @@ if (pickupForm && formUtils) {
     } catch (error) {
       console.warn(error);
       if (donationDialog.open) donationDialog.close();
-      errorMessage.textContent = error?.message || "Something went wrong while sending your request. Please try again in a moment.";
-      errorMessage.hidden = false;
-      errorMessage.scrollIntoView({ behavior: "smooth", block: "center" });
+      const notice = error?.name === "FormSubmitTimeoutError" ? successMessage : errorMessage;
+      notice.textContent = error?.message || "Something went wrong while sending your request. Please try again in a moment.";
+      notice.hidden = false;
+      notice.scrollIntoView({ behavior: "smooth", block: "center" });
     } finally {
       isSubmitting = false;
       submitButton.disabled = false;
       confirmDonation.disabled = false;
       submitButton.textContent = originalButtonText;
+      confirmDonation.textContent = originalConfirmText;
     }
   }
 
@@ -606,6 +604,7 @@ if (pickupForm && formUtils) {
   });
   pickupForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
     successMessage.hidden = true;
     errorMessage.hidden = true;
     if (!zipIndex && !zipDataLoadError && getRequestType() === "pickup" && !formUtils.isIthacaPickup(zipCode.value, cityTown.value)) await zipDataPromise;
